@@ -1,0 +1,12 @@
+Drag NightLatch into Applications, then open it.
+
+If macOS says it cannot check the app, do one of these. You only need to do it once.
+
+1. Paste this into Terminal and press Return:
+
+   xattr -dr com.apple.quarantine /Applications/NightLatch.app && open /Applications/NightLatch.app
+
+2. Or open System Settings, then Privacy & Security, scroll down and click Open Anyway.
+
+Why it happens: Apple charges developers a yearly fee to have their apps checked, and this is
+a free project. Only do this with a copy from the project's own GitHub page.
