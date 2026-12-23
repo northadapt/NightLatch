@@ -16,7 +16,7 @@ curl -fsSL https://github.com/northadapt/NightLatch/releases/latest/download/ins
 
 That's it. It puts NightLatch in Applications and opens it.
 
-Rather download it yourself? Get the `.dmg` from [Releases](https://github.com/northadapt/NightLatch/releases/latest) (`arm64` for M1 and newer, `x64` for Intel). macOS will block it the first time, because I don't pay for an Apple developer account. Run this once and it'll open:
+Rather download it yourself? Get the `.dmg` from [Releases](https://github.com/northadapt/NightLatch/releases/latest) (`arm64` for M1 and newer, `x64` for Intel). macOS will block it the first time, because we don't pay for an Apple developer account. Run this once and it'll open:
 
 ```
 xattr -dr com.apple.quarantine /Applications/NightLatch.app && open /Applications/NightLatch.app
@@ -58,7 +58,7 @@ A few honest warnings:
 - Nobody has audited this yet. Have a read of the code and keep a backup.
 - It can't protect you from malware on your Mac or a weak master password.
 - While the browser version is on, other accounts on the same Mac can reach the page too. They still need your master password to open anything.
-- If you lose your master password **and** your recovery phrase, the vault is gone. I can't get it back for you.
+- If you lose your master password **and** your recovery phrase, the vault is gone. We can't get it back for you.
 
 Found a security problem? Please report it privately in the Security tab.
 
