@@ -77,9 +77,7 @@ jobs:
           mkdir -p "$data/backup/active" "$data/backup/non active" "$data/files"
           for f in vault.json backup/key.json backup/active/a.json "backup/non active/b.json" files/c; do head -c 2000 /dev/urandom > "$data/$f"; done
           before="$(cd "$data" && find . -type f -exec shasum -a 256 {} + | sort)"
-          # the first release here has nothing before it, so take the last one from where the code used to live
-          gh release download --dir "$last" --pattern Nightlatch-x64.zip --pattern Nightlatch-browser.tar.gz \
-            || gh release download --repo harryhoylee/Nightlatch --dir "$last" --pattern Nightlatch-x64.zip --pattern Nightlatch-browser.tar.gz
+          gh release download --dir "$last" --pattern Nightlatch-x64.zip --pattern Nightlatch-browser.tar.gz
           ditto -xk "$last/Nightlatch-x64.zip" "$last"
           tar -xzf "$last/Nightlatch-browser.tar.gz" -C "$last"
           cp dist/Nightlatch-x64.zip "$new"
