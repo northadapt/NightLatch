@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.4
+
+- NightLatch is now published by North Adapt. The name is in the readme, the licence and the About row in Settings. The app itself works the same.
+
 ## 0.6.3
 
 NightLatch has a new home on GitHub: github.com/northadapt/NightLatch.

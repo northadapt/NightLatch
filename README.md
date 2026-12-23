@@ -1,5 +1,7 @@
 # NightLatch
 
+by [North Adapt](https://github.com/northadapt)
+
 A free password manager for Mac. Use it as an app or in your browser. Your vault is encrypted and never leaves your computer.
 
 ![NightLatch in dark mode](docs/dark.png)
