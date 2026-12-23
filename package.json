@@ -1,0 +1,26 @@
+{
+  "name": "nightlatch",
+  "productName": "NightLatch",
+  "version": "0.6.3",
+  "description": "A free password manager for Mac. Everything stays on your computer.",
+  "license": "SEE LICENSE IN LICENSE",
+  "private": true,
+  "type": "module",
+  "main": "app/main.js",
+  "bin": {
+    "nightlatch": "core/cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node core/cli.js",
+    "app": "electron .",
+    "test": "node --test test/*.test.js",
+    "build": "electron-builder --mac --publish never --config electron-builder.config.cjs"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

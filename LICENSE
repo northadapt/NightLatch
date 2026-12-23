@@ -1,0 +1,40 @@
+NightLatch License
+
+Copyright (c) 2026 Harry Hoyle
+
+You are free to use, copy, change, share and sell this software, and to build
+your own projects from it, as long as you follow these conditions:
+
+1. Keep this license. Include this whole file, with the copyright notice, in
+   every copy and in anything you build from a substantial part of this
+   software.
+
+2. Keep the donations. The "donation details" are the Donate page, the Donate
+   links that lead to it, and every name, link, address and QR code shown
+   there, as they appear in the copy of NightLatch you received.
+
+   Any version you share, publish, sell or let other people use must include
+   the donation details. You may not remove, hide, disable, change, replace or
+   redirect them, or make them harder to find.
+
+   A Donate link must be visible at all times on every screen of the app and
+   the website, including the lock screen, and must open the donation details.
+   You can restyle the link and the page to match your design, provided they
+   stay easy to see and read and the details themselves do not change.
+
+   If your version has no screen, show the donation details at the top of its
+   README instead.
+
+If you break these conditions, your rights under this license end. They come
+back if you fix the problem within 30 days of finding out about it.
+
+Some files come from other projects and keep their own licenses. They are
+listed in public/vendor/README.md, and these conditions do not apply to them.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
