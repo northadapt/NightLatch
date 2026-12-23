@@ -373,6 +373,8 @@ body.quick footer kbd { display: inline; color: var(--ink); font-weight: 600; }
   .shelf-track { grid-auto-columns: 172px; }
   .setting { gap: 14px; }
   .panel .setting > .btn, .panel .setting > select { min-width: 0; }
+  .setting:has(> .pair) { flex-wrap: wrap; }
+  .panel .command { box-shadow: none; }
 }
 @media (max-width: 500px) {
   .nav-group > * { min-width: 0; padding: 0; font-size: 9.5px; letter-spacing: -.02em; }
