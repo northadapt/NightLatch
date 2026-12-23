@@ -385,7 +385,7 @@ function settingsView() {
     backupSection(st),
     updateSection(),
     (hasDonate() || repoUrl()) && part('About', [
-      h('div', { class: 'setting' }, labels('NightLatch is free', 'Anyone can read the code.'),
+      h('div', { class: 'setting' }, labels('NightLatch by North Adapt', 'Free, and anyone can read the code.'),
         h('span', { class: 'pair' }, repoUrl() && h('a', { class: 'btn', href: repoUrl(), target: '_blank', rel: 'noopener noreferrer' }, icon('code'), 'GitHub'), hasDonate() && h('button', { class: 'btn', onclick: () => go('donate') }, icon('heart'), 'Donate'))),
     ]),
   ];
