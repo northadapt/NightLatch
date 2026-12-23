@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.6
+
+Another pass over everything since the Settings page changed. One thing turned up.
+
+- In a narrow window, rows with two buttons squeezed their text into a thin column. The buttons now drop onto their own line.
+
 ## 0.6.5
 
 - The Donate page now shows North Adapt as the name behind the project.
