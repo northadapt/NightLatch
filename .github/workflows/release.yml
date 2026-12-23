@@ -1,0 +1,127 @@
+# To release: add the version to CHANGELOG.md, then Actions > Build > Run workflow
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New version number, such as 0.4.0
+        required: true
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm test
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: macos-15-intel
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+      HAS_APPLE: ${{ secrets.APPLE_TEAM_ID != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: node scripts/stamp.mjs
+      - run: npm ci
+      - name: Build, signed and notarised by Apple
+        if: env.HAS_APPLE == 'true'
+        run: npm run build || { sleep 20; rm -rf dist; npm run build; } # making the dmg fails at random sometimes
+        env:
+          CSC_LINK: ${{ secrets.MAC_CERTIFICATE }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Build, without an Apple account
+        if: env.HAS_APPLE != 'true'
+        run: npm run build || { sleep 20; rm -rf dist; npm run build; } # making the dmg fails at random sometimes
+      - name: Check both apps are intact
+        run: |
+          for app in dist/mac*/NightLatch.app; do codesign --verify --deep --strict --verbose "$app"; done
+      - name: Make sure it opens
+        run: |
+          export NIGHTLATCH_DIR="$(mktemp -d)"
+          dist/mac/NightLatch.app/Contents/MacOS/NightLatch > app.log 2>&1 &
+          for i in $(seq 1 30); do
+            sleep 2
+            if grep -qx 'opened window' app.log && grep -qx 'opened quick search' app.log; then ok=1; break; fi
+          done
+          cat app.log
+          kill %1 || true
+          if grep -E '^(createQuick|setTray|setShortcut) |did not load' app.log; then exit 1; fi
+          [ "${ok:-}" = 1 ] || { echo "The app did not open"; exit 1; }
+          # and it has to refuse to start with a debugger
+          dist/mac/NightLatch.app/Contents/MacOS/NightLatch --remote-debugging-port=9333 > debug.log 2>&1 &
+          sleep 8
+          if kill -0 $! 2>/dev/null; then kill $!; echo "It started with a debugging port open"; exit 1; fi
+          grep -q 'debugger' debug.log
+      - name: Make sure the last version can update to this one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last="$RUNNER_TEMP/last"; new="$RUNNER_TEMP/new"; mkdir -p "$new"
+          # something standing in for a vault and its backup. an update must leave every byte of it alone
+          data="$HOME/Library/Application Support/Nightlatch/vault"
+          mkdir -p "$data/backup/active" "$data/backup/non active" "$data/files"
+          for f in vault.json backup/key.json backup/active/a.json "backup/non active/b.json" files/c; do head -c 2000 /dev/urandom > "$data/$f"; done
+          before="$(cd "$data" && find . -type f -exec shasum -a 256 {} + | sort)"
+          # the first release here has nothing before it, so take the last one from where the code used to live
+          gh release download --dir "$last" --pattern Nightlatch-x64.zip --pattern Nightlatch-browser.tar.gz \
+            || gh release download --repo harryhoylee/Nightlatch --dir "$last" --pattern Nightlatch-x64.zip --pattern Nightlatch-browser.tar.gz
+          ditto -xk "$last/Nightlatch-x64.zip" "$last"
+          tar -xzf "$last/Nightlatch-browser.tar.gz" -C "$last"
+          cp dist/Nightlatch-x64.zip "$new"
+          app="$(ls -d "$last"/*.app)"
+          cat > "$last/update.mjs" <<'EOF'
+          const [, , code, zip, version, app] = process.argv;
+          await (await import(code)).applyApp(zip, version, app);
+          EOF
+          node "$last/update.mjs" "$last/nightlatch/core/update.js" "$new/Nightlatch-x64.zip" "${TAG#v}" "$app"
+          open "$app"
+          for i in $(seq 1 20); do
+            sleep 2
+            if ls "$last" | grep -qx NightLatch.app && pgrep -f "$last/NightLatch.app/Contents/MacOS/NightLatch" >/dev/null; then ok=1; break; fi
+          done
+          ls "$last"; pgrep -lf "$last" || true
+          pkill -f "$last" || true
+          [ "${ok:-}" = 1 ] || { echo "The update did not work"; exit 1; }
+          after="$(cd "$data" && find . -type f ! -name app.json -exec shasum -a 256 {} + | sort)"
+          [ "$before" = "$after" ] || { echo "The update changed files in the vault folder"; diff <(echo "$before") <(echo "$after"); exit 1; }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sed "s#__REPO__#$GITHUB_REPOSITORY#g" scripts/install.sh > dist/install.sh
+          # browser version
+          git add -A && git archive --prefix=nightlatch/ -o dist/Nightlatch-browser.tar.gz "$(git write-tree)"
+          cd dist
+          shasum -a 256 *.dmg *.zip *.tar.gz > SHA256SUMS.txt
+          awk -v v="## ${TAG#v}" '$0 == v { on = 1; next } /^## / { on = 0 } on' ../CHANGELOG.md > notes.md
+          grep -q '[a-z]' notes.md || { echo "Add ${TAG#v} to CHANGELOG.md first"; exit 1; }
+          cat >> notes.md <<EOF
+
+          ### Install
+
+          Already have NightLatch? Open Settings and press Check now.
+
+          New here? Paste this into Terminal:
+
+          \`\`\`
+          curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/latest/download/install.sh | bash
+          \`\`\`
+
+          Or grab the .dmg below. Pick arm64 for Apple silicon (M1 and newer) or x64 for Intel.
+          EOF
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "NightLatch ${TAG#v}" *.dmg *.zip *.tar.gz SHA256SUMS.txt install.sh --notes-file notes.md
