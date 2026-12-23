@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.5
+
+- The Donate page now shows North Adapt as the name behind the project.
+
 ## 0.6.4
 
 - NightLatch is now published by North Adapt. The name is in the readme, the licence and the About row in Settings. The app itself works the same.
@@ -56,7 +60,7 @@ A backup that never goes away, and more fixes from going through the app and the
 
 ## 0.5.1
 
-Bug fixes and improvements again. I did a second pass with different checks and it turned up a few more.
+Bug fixes and improvements again. We did a second pass with different checks and it turned up a few more.
 
 - If the app and the browser version saved at the exact same moment, one save could fail, and in the worst case the vault file could be damaged. Saves now take turns
 - The light and dark button fell off the edge when the window was narrow
@@ -70,7 +74,7 @@ Bug fixes and improvements again. I did a second pass with different checks and 
 
 ## 0.5.0
 
-Bug fixes and improvements. No new features this time, I went through all the code and sorted out what I found.
+Bug fixes and improvements. No new features this time, we went through all the code and sorted out what we found.
 
 **Battery**
 
@@ -131,4 +135,4 @@ First public release. Hello!
 - Light and dark mode. Press the switch, it's fun
 - Updates from inside the app
 
-It's early days, so keep a backup of anything important. If something breaks, open an issue and I'll take a look.
+It's early days, so keep a backup of anything important. If something breaks, open an issue and we'll take a look.
