@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.7
+
+Settings was a long page you had to scroll and read through. It is now split into tabs, so you only see a few rows at a time.
+
+- Five tabs: Security, Mac, Backup, Import and export, and About. Each one fits on a single screen.
+- Shorter descriptions under each setting.
+- Updates and the GitHub and Donate buttons now sit together under About.
+- If a backup is not going through, the Backup tab gets a red dot so it can't be missed.
+- Import passwords on the home screen opens the right tab straight away.
+
 ## 0.6.6
 
 Another pass over everything since the Settings page changed. One thing turned up.
