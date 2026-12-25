@@ -12,7 +12,7 @@ const COLOURS = ['#e0322b', '#f0641a', '#f4b400', '#17924c', '#00918f', '#1a63e8
 const DARK_TEXT = new Set(['#f4b400', '#f0641a']);
 const TYPES = { login: 'Login', card: 'Card', note: 'Note' };
 
-const state = { project: {}, update: null, view: 'home', query: '', status: null, gen: { ...t.GEN_DEFAULTS } };
+const state = { project: {}, update: null, view: 'home', tab: 'security', query: '', status: null, gen: { ...t.GEN_DEFAULTS } };
 let words = null;
 const loadWords = async () => (words ??= await (await fetch('/vendor/words.json')).json());
 
@@ -196,7 +196,7 @@ const views = {
     if (!items.length) {
       return empty('Nothing in here yet', 'Add your first login, or bring everything over from your browser or old password manager.',
         h('button', { class: 'btn solid', onclick: () => editItem() }, 'Add a login'),
-        h('button', { class: 'btn', onclick: () => go('settings') }, 'Import passwords'));
+        h('button', { class: 'btn', onclick: () => openSettings('move') }, 'Import passwords'));
     }
     const recent = [...items].sort(byUse);
     const top = recent[0];
@@ -357,41 +357,52 @@ const labels = (label, help) => h('span', {}, h('strong', {}, label), help && h(
 const act = (label, help, button, run) => h('div', { class: 'setting' }, labels(label, help), h('button', { class: 'btn', onclick: run }, button));
 const flip = (label, help, on, change) => h('label', { class: 'setting' }, labels(label, help), h('input', { type: 'checkbox', role: 'switch', checked: Boolean(on), onchange: change }));
 const place = (label, folder) => h('div', { class: 'setting' }, h('span', {}, h('strong', {}, label), h('small', { class: 'path' }, folder)));
-const part = (title, rows, note) => h('section', { class: 'group set' }, h('h2', {}, title), h('div', { class: 'panel' }, rows), note && h('p', { class: 'note' }, note));
+const part = (title, rows, note) => h('section', { class: 'group set', 'aria-label': title }, h('div', { class: 'panel' }, rows), note && h('p', { class: 'note' }, note));
+const openSettings = (tab) => { state.tab = tab; go('settings'); };
 
 function settingsView() {
   const s = store.settings;
   const choose = (label, help, key, options) => h('label', { class: 'setting' }, labels(label, help),
     h('select', { onchange: (e) => { v.setSettings({ [key]: Number(e.target.value) }).catch(saveFailed); watchIdle(); } }, options.map(([n, text]) => h('option', { value: String(n), selected: s[key] === n }, text))));
   const st = state.status || {};
-  return [
-    h('h1', { class: 'page-title' }, 'Settings'),
-    part('Security', [
+  // one tab at a time, so there is never more than a handful of rows to read
+  const tabs = [['security', 'Security'], st.app && ['mac', 'Mac'], ['backup', 'Backup'], ['move', 'Import and export'], ['about', 'About']].filter(Boolean);
+  if (!tabs.some(([id]) => id === state.tab)) state.tab = 'security';
+  const page = {
+    security: () => part('Security', [
       choose('Lock after', 'Time without a click or key press', 'autoLock', [[1, '1 minute'], [5, '5 minutes'], [15, '15 minutes'], [60, '1 hour']]),
       choose('Clear copied passwords after', inMac ? 'Only if it is still on the clipboard' : 'Happens once this tab is in front', 'clipboard', [[10, '10 seconds'], [30, '30 seconds'], [90, '90 seconds'], [0, 'Never']]),
-      act('Master password', 'Backups made before a change still open with the old one', 'Change', changePasswordBox),
+      act('Master password', 'Older backups still open with the old one', 'Change', changePasswordBox),
       v.hasRecovery()
-        ? act('Recovery phrase', 'On. It can set a new master password if you forget yours. A new phrase replaces the old one.', 'Replace', recoveryBox)
-        : act('Recovery phrase', 'Off. Without one, a forgotten master password cannot be reset.', 'Set up', recoveryBox),
+        ? act('Recovery phrase', 'On. It resets a forgotten master password.', 'Replace', recoveryBox)
+        : act('Recovery phrase', 'Off. A forgotten master password cannot be reset.', 'Set up', recoveryBox),
     ]),
-    st.app && macSection(st),
-    part('Import and export', [
-      act('Import', 'CSV from Chrome, Safari, Firefox, 1Password or Bitwarden, or a NightLatch backup', 'Choose file', importFile),
-      act('Encrypted backup', 'Attachments included. Opens with your current master password.', 'Save backup', async () => download(`nightlatch-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await v.exportVault()), 'application/json')),
-      act('Plain CSV', 'For moving to another app. Anyone who opens the file can read every password. Cards and attachments are left out.', 'Export', async () => {
-        if (await confirmBox('Export without encryption?', 'The file will hold every password as plain text. Delete it as soon as you are done.', 'Export CSV')) download('nightlatch-export.csv', t.exportCsv(store.live()), 'text/csv');
+    mac: () => macSection(st),
+    backup: () => backupSection(st),
+    move: () => part('Import and export', [
+      act('Import', 'A CSV from another password manager, or a NightLatch backup', 'Choose file', importFile),
+      act('Encrypted backup', 'Everything in one file. Opens with your master password.', 'Save backup', async () => download(`nightlatch-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await v.exportVault()), 'application/json')),
+      act('Plain CSV', 'Not encrypted. Anyone who opens it can read every password.', 'Export', async () => {
+        if (await confirmBox('Export without encryption?', 'The file will hold every password as plain text. Cards and attachments are left out. Delete it as soon as you are done.', 'Export CSV')) download('nightlatch-export.csv', t.exportCsv(store.live()), 'text/csv');
       }),
     ]),
-    backupSection(st),
-    updateSection(),
-    (hasDonate() || repoUrl()) && part('About', [
-      h('div', { class: 'setting' }, labels('NightLatch by North Adapt', 'Free, and anyone can read the code.'),
-        h('span', { class: 'pair' }, repoUrl() && h('a', { class: 'btn', href: repoUrl(), target: '_blank', rel: 'noopener noreferrer' }, icon('code'), 'GitHub'), hasDonate() && h('button', { class: 'btn', onclick: () => go('donate') }, icon('heart'), 'Donate'))),
-    ]),
+    about: () => updateSection(),
+  };
+  const bar = h('div', { class: 'tabs' }, segmented('Settings', tabs, state.tab, (id) => { state.tab = id; render(); const on = document.querySelector('.tabs [aria-pressed="true"]'); on?.focus(); on?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }));
+  // a backup that is not going through must not hide behind a tab
+  v.backupInfo().then((b) => {
+    if (!store.backupError && !b.copy?.error) return;
+    const tab = bar.querySelectorAll('button')[tabs.findIndex(([id]) => id === 'backup')];
+    tab.classList.add('alert'); tab.setAttribute('aria-label', 'Backup, needs a look');
+  }, () => {});
+  return [
+    h('h1', { class: 'page-title' }, 'Settings'),
+    bar,
+    page[state.tab](),
   ];
 }
 
-const backupNote = 'Every login, card and note is copied to the backup the moment you save it. It opens with your master password or recovery phrase, even if the vault itself is lost. The daily folder inside it also holds the whole vault as it was, for the last 14 days it changed and from before each update.';
+const backupNote = 'Everything you save is copied to the backup straight away. It opens with your master password or recovery phrase, even if the vault is lost. Whole copies of the vault are kept too, for the last 14 days it changed and from before each update.';
 function backupSection(st) {
   const home = () => st.file && place('Vault file', st.file);
   const box = part('Backup', [home()], backupNote);
@@ -400,12 +411,12 @@ function backupSection(st) {
     const pick = (change) => v.chooseCopy(change).then(draw, (e) => toast(e.message));
     box.querySelector('.panel').replaceChildren(...[
       h('div', { class: 'setting' }, labels(n === 1 ? '1 item backed up' : `${n} items backed up`,
-        m ? `Plus ${m} you deleted for good. Clear those from the bottom of the trash.` : 'Things you delete for good are kept too, until you clear them from the trash.'),
+        m ? `Plus ${m} you deleted for good. Clear those from the trash.` : 'Things you delete for good are kept until you clear them'),
         m > 0 && h('button', { class: 'btn', onclick: () => go('trash') }, 'Open trash')),
       store.backupError && h('p', { class: 'error', role: 'alert' }, `The last backup did not go through. ${store.backupError}`),
       place('Backup folder', b.folder),
       b.copy?.canPick && h('div', { class: 'setting' }, h('span', {}, h('strong', {}, 'Second copy'),
-        b.copy.folder ? h('small', { class: 'path' }, b.copy.folder) : h('small', {}, 'Keep the backup somewhere else too, like another drive or iCloud Drive')),
+        b.copy.folder ? h('small', { class: 'path' }, b.copy.folder) : h('small', {}, 'Keep it on another drive or in iCloud Drive as well')),
         h('span', { class: 'pair' }, h('button', { class: 'btn', onclick: () => pick({ pick: true }) }, b.copy.folder ? 'Change' : 'Choose folder'),
           b.copy.folder && h('button', { class: 'btn', onclick: () => pick({ off: true }) }, 'Stop'))),
       b.copy?.folder && !b.copy.canPick && place('Second copy', b.copy.folder),
@@ -432,11 +443,11 @@ function macSection(st) {
     } catch (err) { toast(err.message); }
     render();
   };
-  return part('On your Mac', [
-    h('label', { class: 'setting' }, labels('Quick search', 'Press this anywhere to find a login and copy it'),
+  return part('Mac', [
+    h('label', { class: 'setting' }, labels('Quick search', 'Find and copy a login from anywhere'),
       h('select', { onchange: (e) => change({ shortcut: e.target.value }) }, st.shortcuts.map(([id, label]) => h('option', { value: id, selected: id === st.shortcut }, label)))),
-    flip('Show in the menu bar', 'Closing the window keeps NightLatch running either way', st.tray, (e) => change({ tray: e.target.checked })),
-    flip('Browser version', 'Your vault at localhost:7337, in any browser on this Mac. Other devices cannot reach it.', st.web, web),
+    flip('Show in the menu bar', 'NightLatch keeps running when the window is closed', st.tray, (e) => change({ tray: e.target.checked })),
+    flip('Browser version', 'Your vault at localhost:7337, on this Mac only', st.web, web),
     st.web && h('div', { class: 'setting' }, labels(st.web.replace(/^https?:\/\//, '').replace(/\/$/, ''), 'Opens in your usual browser'),
       h('a', { class: 'btn', href: st.web, target: '_blank', rel: 'noopener noreferrer' }, icon('out'), 'Open in browser')),
   ]);
@@ -456,7 +467,7 @@ async function checkUpdate(quiet) {
   redraw('settings', 'home');
 }
 async function installUpdate() {
-  if (main && state.view !== 'settings') go('settings');
+  if (main && (state.view !== 'settings' || state.tab !== 'about')) openSettings('about');
   const from = state.status.version;
   while (store.unsaved) await new Promise((r) => setTimeout(r, 50));
   try {
@@ -486,7 +497,7 @@ function updateSection() {
   const version = state.status?.version;
   const busy = { checking: 'Checking GitHub', downloading: `Downloading${u.percent ? ` ${u.percent}%` : ''}`, installing: 'Installing', restarting: 'Restarting' }[u.phase];
   const line = u.newer ? `Version ${u.latest} is out` : u.latest ? 'You have the newest version' : 'Asks GitHub if there is a newer one';
-  return part('Updates', [
+  return part('About', [
     h('div', { class: 'setting' }, h('span', {}, h('strong', {}, `Version ${version}`), h('small', { 'aria-live': 'polite' }, line)),
       busy ? h('button', { class: 'btn', disabled: true }, busy)
         : u.newer ? h('button', { class: 'btn solid', onclick: installUpdate }, 'Update and restart')
@@ -494,7 +505,9 @@ function updateSection() {
     u.error && h('p', { class: 'error', role: 'alert' }, u.error),
     u.error?.includes('Terminal') && repoUrl() && h('div', { class: 'command' }, h('code', {}, installCommand()), h('button', { class: 'icon-btn', 'aria-label': 'Copy command', onclick: () => copy(installCommand(), 'Command', 0) }, icon('copy'))),
     u.newer && repoUrl() && h('p', {}, h('a', { class: 'link', href: `${repoUrl()}/releases`, target: '_blank', rel: 'noopener noreferrer' }, 'See what changed')),
-    flip('Check once a day', 'Off by default, so nothing goes online unless you ask. Nothing about you or your vault is sent.', store.settings.dailyCheck, (e) => { v.setSettings({ dailyCheck: e.target.checked }).catch(saveFailed); if (e.target.checked) checkUpdate(); }),
+    flip('Check for updates once a day', 'Nothing about you or your vault is sent', store.settings.dailyCheck, (e) => { v.setSettings({ dailyCheck: e.target.checked }).catch(saveFailed); if (e.target.checked) checkUpdate(); }),
+    (hasDonate() || repoUrl()) && h('div', { class: 'setting' }, labels('NightLatch by North Adapt', 'Free, and anyone can read the code'),
+      h('span', { class: 'pair' }, repoUrl() && h('a', { class: 'btn', href: repoUrl(), target: '_blank', rel: 'noopener noreferrer' }, icon('code'), 'GitHub'), hasDonate() && h('button', { class: 'btn', onclick: () => go('donate') }, icon('heart'), 'Donate'))),
   ]);
 }
 // update from the lock screen
@@ -1209,7 +1222,7 @@ const commands = {
   'lock-now': () => lock(true),
   status: async () => { state.status = await v.api('/api/status'); watchVault(); if (main?.dataset.view === 'settings' && !document.querySelector('dialog[open]')) render(); },
   new: () => { if (main && !document.querySelector('dialog[open]')) editItem(); },
-  update: () => { if (document.querySelector('dialog[open]')) return; if (main) { go('settings'); checkUpdate(); } else updateBox(); },
+  update: () => { if (document.querySelector('dialog[open]')) return; if (main) { openSettings('about'); checkUpdate(); } else updateBox(); },
   find: () => { if (main && !document.querySelector('dialog[open]')) search.select(); },
 };
 // quick search runs in its own window, but the vault stays in this one. it only gets names back
